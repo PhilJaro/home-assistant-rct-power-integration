@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import Entity
 
 from . import RctConfigEntry
+from .device_migration import async_repair_device_assignments
 from .lib.entities import (
     battery_sensor_entity_descriptions,
     bitfield_sensor_entity_descriptions,
@@ -51,10 +52,10 @@ async def async_setup_entry(
         for entity_description in bitfield_sensor_entity_descriptions
     ]
 
-    async_add_entities(
-        [
-            *battery_sensor_entities,
-            *inverter_sensor_entities,
-            *bitfield_sensor_entities,
-        ]
-    )
+    entities = [
+        *battery_sensor_entities,
+        *inverter_sensor_entities,
+        *bitfield_sensor_entities,
+    ]
+    async_repair_device_assignments(hass, entry, entities)
+    async_add_entities(entities)

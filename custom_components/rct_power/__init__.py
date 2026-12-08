@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.util.hass_dict import HassEntryKey
+from rctclient.registry import REGISTRY
 
 from .const import (
     CONF_HOSTNAME,
@@ -25,6 +26,7 @@ from .const import (
 )
 from .coordinator import RctPowerDataUpdateCoordinator
 from .lib.api import RctPowerApiClient
+from .lib.device_info_helpers import DEVICE_INFO_OBJECT_NAMES
 from .lib.entities import all_entity_descriptions
 from .lib.entity import resolve_object_infos
 from .models import RctConfEntryData, RctConfEntryOptions
@@ -41,14 +43,17 @@ class RctData:
 
 def object_ids_for_update_priority(update_priority: EntityUpdatePriority) -> list[int]:
     """Collect all object_ids for an update_priority."""
-    return list(
-        {
-            object_info.object_id
-            for entity_description in all_entity_descriptions
-            if entity_description.update_priority == update_priority
-            for object_info in resolve_object_infos(entity_description)
-        }
-    )
+    object_ids = {
+        object_info.object_id
+        for entity_description in all_entity_descriptions
+        if entity_description.update_priority == update_priority
+        for object_info in resolve_object_infos(entity_description)
+    }
+    if update_priority == EntityUpdatePriority.STATIC:
+        object_ids.update(
+            REGISTRY.get_by_name(name).object_id for name in DEVICE_INFO_OBJECT_NAMES
+        )
+    return list(object_ids)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RctConfigEntry) -> bool:
